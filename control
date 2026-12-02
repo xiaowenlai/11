@@ -1,0 +1,9 @@
+Package: com.dsg.gate
+Name: DSGate
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Online license gate for DarkSword
+Maintainer: dsg
+Author: dsg
+Section: Tweaks
+Depends: firmware (>= 15.0)
