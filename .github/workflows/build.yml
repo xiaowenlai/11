@@ -1,0 +1,42 @@
+name: build-dylib
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Theos
+        run: |
+          brew install ldid xz || true
+          git clone --recursive --depth 1 https://github.com/theos/theos.git $HOME/theos
+          mkdir -p $HOME/theos/sdks
+          curl -L --retry 3 -o /tmp/sdk.tar.xz https://github.com/theos/sdks/releases/download/master/iPhoneOS16.5.sdk.tar.xz
+          tar -xJf /tmp/sdk.tar.xz -C $HOME/theos/sdks || true
+          if [ ! -d "$HOME/theos/sdks/iPhoneOS16.5.sdk" ]; then
+            echo "fallback: copy from Xcode"
+            cp -R /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk $HOME/theos/sdks/iPhoneOS16.5.sdk || true
+          fi
+          ls $HOME/theos/sdks
+
+      - name: Build dylib
+        run: |
+          export THEOS=$HOME/theos
+          export PATH=$THEOS/bin:$PATH
+          make clean || true
+          make package FINALPACKAGE=1
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: DSGate
+          path: |
+            .theos/_/Library/MobileSubstrate/DynamicLibraries/DSGate.dylib
+            .theos/_/Library/MobileSubstrate/DynamicLibraries/DSGate.plist
+          if-no-files-found: error
